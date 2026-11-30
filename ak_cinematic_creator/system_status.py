@@ -178,7 +178,7 @@ def check_instagram(settings: Settings) -> Check:
         "Instagram API",
         INFO if settings.demo_mode else WARN,
         f"{mode} ({detail})",
-        "See README.md -> Instagram publishing",
+        "See docs/configuration.md -> Instagram publishing",
     )
 
 

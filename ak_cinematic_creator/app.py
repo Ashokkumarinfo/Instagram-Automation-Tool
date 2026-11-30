@@ -40,7 +40,7 @@ from .approval import (
     reject,
     request_approval,
 )
-from .config import Settings, ensure_runtime_dirs, get_settings
+from .config import STATIC_DIR, TEMPLATES_DIR, Settings, ensure_runtime_dirs, get_settings
 from .database import connect as db_connect, get_schema_version, init_db, utc_now
 from .library import dashboard_summary, get_media, list_media, media_counts
 from .logging_setup import configure_logging
@@ -74,7 +74,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     )
     init_db(settings.db_path)
 
-    app = Flask(__name__, template_folder="templates", static_folder="static")
+    app = Flask(__name__, template_folder=str(TEMPLATES_DIR), static_folder=str(STATIC_DIR))
     app.config.update(
         SECRET_KEY=settings.secret_key,
         SETTINGS=settings,

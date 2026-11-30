@@ -21,8 +21,8 @@ from dotenv import load_dotenv
 # ---------------------------------------------------------------------------
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PACKAGE_DIR = REPO_ROOT / "ak_cinematic_creator"
-TEMPLATES_DIR = PACKAGE_DIR / "templates"
-STATIC_DIR = PACKAGE_DIR / "static"
+TEMPLATES_DIR = PACKAGE_DIR / "web" / "templates"
+STATIC_DIR = PACKAGE_DIR / "web" / "static"
 ENV_PATH = REPO_ROOT / ".env"
 
 _TRUE = {"1", "true", "yes", "on", "y"}
