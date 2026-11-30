@@ -1,0 +1,83 @@
+{% from "_icons.html" import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Dashboard{% endblock %} · {{ app_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-mark">{{ icon('spark', 20) }}</span>
+      <span class="brand-text">
+        <strong>AK Cinematic</strong>
+        <small>Creator AI</small>
+      </span>
+    </div>
+
+    <nav class="nav" aria-label="Main">
+      {% for item in nav_items %}
+        {% if item.endpoint %}
+          <a class="nav-link {% if active_page == item.key %}is-active{% endif %}"
+             href="{{ url_for(item.endpoint) }}">
+            {{ icon(item.icon) }}<span>{{ item.label }}</span>
+          </a>
+        {% else %}
+          <span class="nav-link is-disabled" title="Arrives in Stage {{ item.stage }}">
+            {{ icon(item.icon) }}<span>{{ item.label }}</span>
+            <em class="nav-stage">S{{ item.stage }}</em>
+          </span>
+        {% endif %}
+      {% endfor %}
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="mode-chip {% if demo_mode %}is-demo{% endif %}">
+        <span class="dot"></span>
+        {% if demo_mode %}Demo mode{% else %}Live mode{% endif %}
+      </div>
+      <p class="version">v{{ app_version }}</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="navToggle" type="button" aria-label="Toggle navigation">
+        {{ icon('grid', 20) }}
+      </button>
+      <div class="topbar-title">{% block heading %}Dashboard{% endblock %}</div>
+      <div class="topbar-meta">
+        <span class="clock" id="clock">{{ now.strftime('%I:%M %p') }}</span>
+        <span class="clock-date">{{ now.strftime('%d %b %Y') }} · IST</span>
+      </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+      <span>{{ app_name }} · local-only dashboard</span>
+      <span>Nothing publishes without your approval.</span>
+    </footer>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

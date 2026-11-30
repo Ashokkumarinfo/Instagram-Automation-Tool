@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Settings{% endblock %}
+{% block heading %}Settings{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Settings</h1>
+    <p class="muted">Configuration is read from <span class="mono">.env</span>. Restart the app after editing it.</p>
+  </div>
+</section>
+
+<section class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h2>Automation</h2></div>
+    <div class="panel-body">
+      <p>Status: <strong>{{ 'Paused' if automation_paused else 'Running' }}</strong></p>
+      <div class="head-actions">
+        {% if automation_paused %}
+        <button class="btn btn-primary" id="resumeBtn" type="button" data-csrf="{{ csrf_token() }}">Resume</button>
+        {% else %}
+        <button class="btn btn-danger" id="pauseBtn" type="button" data-csrf="{{ csrf_token() }}">Pause automation</button>
+        {% endif %}
+      </div>
+      <p class="muted small">Schedule: {{ settings_view.slots|join(' · ') }} IST · max {{ settings_view.max_posts_per_day }} post(s)/day</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Notifications</h2></div>
+    <div class="panel-body">
+      <p>Windows: <strong>available</strong> (best effort)</p>
+      <p>Telegram: <strong>{{ 'configured' if settings_view.telegram_configured else 'not configured' }}</strong>
+        {% if settings_view.telegram_chat_id %} (chat {{ settings_view.telegram_chat_id }}){% endif %}</p>
+      <div class="head-actions">
+        <button class="btn btn-ghost" id="testWinBtn" type="button" data-channel="windows" data-csrf="{{ csrf_token() }}">Test Windows</button>
+        <button class="btn btn-ghost" id="testTgBtn" type="button" data-channel="telegram" data-csrf="{{ csrf_token() }}">Test Telegram</button>
+      </div>
+      <p class="muted small" id="notifyStatus"></p>
+    </div>
+  </section>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>AI captions (Ollama)</h2></div>
+  <div class="panel-body">
+    <p>Configured model: <span class="mono">{{ settings_view.ollama_model or '(auto / none)' }}</span></p>
+    <p>Status: <strong>{{ 'configured' if settings_view.ollama_configured else 'not configured — fallback writer in use' }}</strong></p>
+    <p class="muted small">Base URL: {{ settings_view.ollama_base_url }}</p>
+  </section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Instagram (Meta Graph API)</h2></div>
+  <div class="panel-body">
+    <p>Status: <strong>{{ 'connected' if settings_view.instagram_configured else 'not connected — demo mode' }}</strong></p>
+    <p class="muted small">IG user id: {{ settings_view.ig_user_id }} · API version: {{ settings_view.ig_api_version }}</p>
+    <p class="muted small">Public base URL: {{ settings_view.public_base_url or '(none)' }}</p>
+    <p class="muted small">Demo mode: {{ 'on' if settings_view.demo_mode else 'off' }}</p>
+  </section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Environment</h2></div>
+  <div class="panel-body">
+    <pre class="mono small" style="white-space:pre-wrap">{{ settings_view | tojson(indent=2) }}</pre>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/settings.js') }}" defer></script>
+{% endblock %}

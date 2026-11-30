@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Quality Report{% endblock %}
+{% block heading %}Quality Report{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Quality Report</h1>
+    <p class="muted">{{ items|length }} item(s) · {{ counts.analyzed }} analysed · {{ counts.detected }} pending</p>
+  </div>
+  <div class="head-actions">
+    <button class="btn btn-primary" id="analyzeAllBtn" type="button" data-csrf="{{ csrf_token() }}">
+      {{ icon('spark', 16) }} Analyse unanalysed
+    </button>
+  </div>
+</section>
+
+<form class="filter-bar" method="get" action="{{ url_for('quality') }}">
+  <select class="input" name="kind">
+    <option value="">All kinds</option>
+    <option value="image" {% if kind == 'image' %}selected{% endif %}>Images</option>
+    <option value="video" {% if kind == 'video' %}selected{% endif %}>Videos</option>
+  </select>
+  <select class="input" name="status">
+    <option value="">All statuses</option>
+    {% for s in ['ok','warn','fail'] %}
+      <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary" type="submit">Apply</button>
+</form>
+
+{% if items %}
+<div class="quality-list">
+  {% for m in items %}
+  {% set a = analyses.get(m.id) %}
+  <article class="panel quality-card">
+    <div class="quality-head">
+      <div class="quality-thumb">
+        {% if m.thumb_path %}
+          <img src="{{ url_for('media_thumb', media_id=m.id) }}" alt="{{ m.filename }}">
+        {% elif m.kind == 'image' %}
+          <img src="{{ url_for('media_file', media_id=m.id) }}" alt="{{ m.filename }}">
+        {% else %}
+          <div class="thumb-placeholder">{{ icon('film', 28) }}</div>
+        {% endif %}
+      </div>
+      <div class="quality-info">
+        <h3>{{ m.filename }}</h3>
+        <div class="media-meta">
+          <span class="pill pill-{{ 'ok' if m.quality_status == 'ok' else ('warn' if m.quality_status == 'warn' else ('fail' if m.quality_status == 'fail' else 'neutral')) }}">{{ m.quality_status }}</span>
+          <span class="muted small">{{ m.kind }} · {% if m.width and m.height %}{{ m.width }}×{{ m.height }}{% else %}—{% endif %}</span>
+        </div>
+        {% if a %}
+        <div class="score-row">
+          <span class="score">{{ a.score }}<small>/100</small></span>
+          <div class="score-bar"><span style="width: {{ a.score }}%"></span></div>
+        </div>
+        {% endif %}
+      </div>
+      <div class="quality-actions">
+        <button class="btn btn-ghost small analyze-btn" data-id="{{ m.id }}" data-csrf="{{ csrf_token() }}">Re-analyse</button>
+        <a class="btn btn-ghost small" href="{{ url_for('media_file', media_id=m.id) }}" target="_blank" rel="noopener">Preview</a>
+      </div>
+    </div>
+
+    {% if a %}
+    <div class="quality-body">
+      {% if a.issues %}
+      <ul class="issue-list">
+        {% for issue in a.issues %}
+        <li class="issue issue-{{ issue.level }}">
+          <span class="pill pill-{{ issue.level }}">{{ issue.level }}</span>
+          <span class="issue-code">{{ issue.code }}</span>
+          <span class="issue-msg">{{ issue.message }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted small">No issues recorded.</p>
+      {% endif %}
+
+      {% if a.compatibility %}
+      <div class="compat">
+        {% for c in a.compatibility %}
+        <span class="pill pill-ok">{{ c }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <details class="raw-details">
+        <summary class="muted small">Technical details</summary>
+        <dl class="tech">
+          {% if a.format_name %}<dt>Format</dt><dd>{{ a.format_name }}</dd>{% endif %}
+          {% if a.duration_seconds is not none %}<dt>Duration</dt><dd>{{ a.duration_seconds|round(2) }}s</dd>{% endif %}
+          {% if a.fps is not none %}<dt>FPS</dt><dd>{{ a.fps|round(2) }}</dd>{% endif %}
+          {% if a.codec %}<dt>Codec</dt><dd>{{ a.codec }}</dd>{% endif %}
+          {% if a.bitrate %}<dt>Bitrate</dt><dd>{{ (a.bitrate / 1000)|round(0)|int }} kbps</dd>{% endif %}
+          {% if a.has_audio is not none %}<dt>Audio</dt><dd>{{ 'yes' if a.has_audio else 'no' }}</dd>{% endif %}
+          {% if a.sharpness is not none %}<dt>Sharpness</dt><dd>{{ a.sharpness|round(1) }}</dd>{% endif %}
+          {% if a.aspect_ratio %}<dt>Aspect</dt><dd>{{ a.aspect_ratio }}</dd>{% endif %}
+        </dl>
+      </details>
+    </div>
+    {% else %}
+    <div class="quality-body">
+      <p class="muted">Not analysed yet.</p>
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <p class="empty-code">∅</p>
+  <h1>No media yet</h1>
+  <p class="muted">Scan the folder first, then analyse.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/quality.js') }}" defer></script>
+{% endblock %}

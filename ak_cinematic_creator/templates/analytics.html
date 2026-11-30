@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Analytics{% endblock %}
+{% block heading %}Analytics{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Analytics</h1>
+    <p class="muted">Local publishing history + authorised metrics only. No invented numbers.</p>
+  </div>
+  <div class="head-actions">
+    <button class="btn btn-primary" id="refreshMetricsBtn" type="button" data-csrf="{{ csrf_token() }}">
+      {{ icon('spark', 16) }} Refresh metrics
+    </button>
+  </div>
+</section>
+
+<section class="stat-grid">
+  <article class="stat">
+    <span class="stat-label">Published</span>
+    <span class="stat-value">{{ summary.published }}</span>
+    <span class="stat-foot">of {{ summary.total_posts }} tracked</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">Skipped / rejected</span>
+    <span class="stat-value">{{ summary.skipped }}</span>
+    <span class="stat-foot">{{ summary.failed }} failed</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">Draft / pending / approved</span>
+    <span class="stat-value">{{ summary.draft }} / {{ summary.pending }} / {{ summary.approved }}</span>
+    <span class="stat-foot">pipeline</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">Avg caption length</span>
+    <span class="stat-value">{{ summary.avg_caption_len }}</span>
+    <span class="stat-foot">chars (English)</span>
+  </article>
+</section>
+
+<section class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h2>Posts per day</h2></div>
+    <div class="panel-body">
+      {% if summary.per_day %}
+      <table class="table">
+        <thead><tr><th>Date</th><th>Posts</th></tr></thead>
+        <tbody>
+        {% for d, n in summary.per_day.items() %}
+        <tr><td>{{ d }}</td><td>{{ n }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="muted">No published posts yet.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Format performance</h2></div>
+    <div class="panel-body">
+      {% if summary.format_counts %}
+      <table class="table">
+        <thead><tr><th>Format</th><th>Published</th></tr></thead>
+        <tbody>
+        {% for k, v in summary.format_counts.items() %}
+        <tr><td>{{ k }}</td><td>{{ v }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="muted">No data.</p>
+      {% endif %}
+    </div>
+  </section>
+</section>
+
+<section class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h2>Top hashtags</h2></div>
+    <div class="panel-body">
+      {% if summary.top_hashtags %}
+      <table class="table">
+        <thead><tr><th>Tag</th><th>Uses</th></tr></thead>
+        <tbody>
+        {% for tag, n in summary.top_hashtags %}
+        <tr><td>{{ tag }}</td><td>{{ n }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="muted">No hashtags used yet.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Weekly observations</h2></div>
+    <div class="panel-body">
+      <ul class="activity">
+        {% for o in observations %}
+        <li><span class="activity-msg">{{ o }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Content suggestions</h2></div>
+  <div class="panel-body">
+    <ul class="activity">
+      {% for s in suggestions %}
+      <li><span class="activity-msg">{{ s }}</span></li>
+      {% endfor %}
+    </ul>
+    <p class="muted small" style="margin-top:10px">
+      {% if instagram_connected %}
+      Instagram connected — metrics refresh available.
+      {% else %}
+      Instagram not connected — showing "Not connected" for reach/engagement. Connect in Settings to fetch real metrics.
+      {% endif %}
+    </p>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Recently published</h2></div>
+  <div class="panel-body">
+    {% if summary.recent_published %}
+    <table class="table">
+      <thead><tr><th>When</th><th>Media</th><th>IG media id</th></tr></thead>
+      <tbody>
+      {% for p in summary.recent_published %}
+      <tr>
+        <td class="muted small">{{ p.published_at }}</td>
+        <td>{{ p.filename if p.filename is defined else p.media_id }}</td>
+        <td class="mono small">{{ p.ig_media_id }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No published posts yet.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analytics.js') }}" defer></script>
+{% endblock %}

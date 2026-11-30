@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Good {{ 'evening' if now.hour >= 17 else ('morning' if now.hour < 12 else 'afternoon') }}, Ashok</h1>
+    <p class="muted">Watched folder: <span class="mono">{{ settings_view.media_dir }}</span></p>
+  </div>
+  <div class="head-actions">
+    <button class="btn btn-primary" id="scanBtn" type="button" data-csrf="{{ csrf_token() }}">
+      {{ icon('spark', 16) }} Rescan folder
+    </button>
+  </div>
+</section>
+
+{% if has_blocking %}
+<div class="banner banner-danger">
+  {{ icon('alert', 18) }}
+  <div><strong>Blocking problems detected.</strong> Fix the <span class="mono">FAIL</span> rows below.</div>
+</div>
+{% endif %}
+
+<section class="stat-grid">
+  <article class="stat">
+    <span class="stat-label">Media files</span>
+    <span class="stat-value">{{ summary.media.total }}</span>
+    <span class="stat-foot">{{ summary.media.images }} images · {{ summary.media.videos }} videos</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">New &amp; unanalysed</span>
+    <span class="stat-value">{{ summary.media.detected }}</span>
+    <span class="stat-foot">{{ summary.media.analyzed }} analysed · {{ summary.media.duplicates }} duplicates</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">Posts</span>
+    <span class="stat-value">{{ summary.posts.total }}</span>
+    <span class="stat-foot">draft {{ summary.posts.get('draft', 0) }} · pending {{ summary.posts.get('pending_approval', 0) }} · published {{ summary.posts.get('published', 0) }}</span>
+  </article>
+  <article class="stat">
+    <span class="stat-label">Watcher</span>
+    <span class="stat-value" id="watcherState">{{ 'Live' if service_status.watcher.running else 'Idle' }}</span>
+    <span class="stat-foot" id="scanStatus">Last scan: {{ (summary.scans[0].started_at if summary.scans else 'never') }}</span>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Today's queue</h2>
+    <span class="pill pill-neutral">{{ summary.today|length }} post(s)</span>
+  </div>
+  {% if summary.today %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Media</th><th>Status</th><th>Scheduled</th><th>Published</th></tr></thead>
+      <tbody>
+      {% for p in summary.today %}
+        <tr>
+          <td>{{ p.filename }}</td>
+          <td><span class="pill pill-{{ 'ok' if p.status == 'published' else ('warn' if p.status == 'pending_approval' else 'neutral') }}">{{ p.status }}</span></td>
+          <td class="muted small">{{ p.scheduled_at or '—' }}</td>
+          <td class="muted small">{{ p.published_at or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:40px 20px">
+    <p class="muted">No posts queued for today. Drop media into <span class="mono">{{ settings_view.media_dir }}</span> and rescan.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Recent activity</h2>
+      <span class="pill pill-neutral">{{ summary.events|length }}</span>
+    </div>
+    <div class="panel-body">
+      {% if summary.events %}
+      <ul class="activity">
+        {% for e in summary.events %}
+        <li>
+          <span class="pill pill-{{ 'fail' if e.level in ('error','warning') else 'neutral' }}">{{ e.category }}</span>
+          <span class="activity-msg">{{ e.message }}</span>
+          <span class="activity-time muted small">{{ e.created_at }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">No activity yet.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Recent scans</h2>
+      <span class="pill pill-neutral">{{ summary.scans|length }}</span>
+    </div>
+    <div class="panel-body">
+      {% if summary.scans %}
+      <table class="table">
+        <thead><tr><th>When</th><th>Trigger</th><th>Seen</th><th>New</th><th>Dup</th><th>Err</th></tr></thead>
+        <tbody>
+        {% for s in summary.scans %}
+        <tr>
+          <td class="muted small">{{ s.started_at }}</td>
+          <td>{{ s.trigger }}</td>
+          <td>{{ s.files_seen }}</td>
+          <td>{{ s.files_added }}</td>
+          <td>{{ s.duplicates }}</td>
+          <td>{{ s.errors }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="muted">No scans yet.</p>
+      {% endif %}
+    </div>
+  </section>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Ready to publish</h2>
+    <span class="pill pill-neutral">{{ approved_posts|length }} approved</span>
+  </div>
+  {% if approved_posts %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Media</th><th>Status</th><th>Scheduled</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for p in approved_posts %}
+        <tr>
+          <td>{{ p.filename }}</td>
+          <td><span class="pill pill-ok">approved</span></td>
+          <td class="muted small">{{ p.scheduled_at or '—' }}</td>
+          <td>
+            <button class="btn btn-primary small publish-btn" data-id="{{ p.id }}" data-csrf="{{ csrf_token() }}">{{ 'Simulate publish' if settings_view.demo_mode else 'Publish to Instagram' }}</button>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="panel-body"><p class="muted">No approved posts waiting. Approve posts in Pending Approval first.</p></div>
+  {% endif %}
+</section>
+<section class="panel">
+  <div class="panel-head">
+    <h2>System checks</h2>
+    <span class="pill pill-neutral">{{ counts.ok }} ok · {{ counts.warn }} warn · {{ counts.fail }} fail</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Check</th><th>Status</th><th>Detail</th><th>How to fix</th></tr></thead>
+      <tbody>
+      {% for check in checks %}
+        <tr>
+          <td class="nowrap">{{ check.label }}</td>
+          <td><span class="pill pill-{{ check.status }}">{{ check.status }}</span></td>
+          <td class="muted">{{ check.detail }}</td>
+          <td class="muted small">{{ check.fix or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Content Library{% endblock %}
+{% block heading %}Content Library{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Content Library</h1>
+    <p class="muted">{{ total }} file(s) tracked · {{ counts.images }} images · {{ counts.videos }} videos · {{ counts.duplicates }} duplicates</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-ghost" href="{{ url_for('library') }}">Reset filters</a>
+  </div>
+</section>
+
+<form class="filter-bar" method="get" action="{{ url_for('library') }}">
+  <input class="input" type="search" name="q" value="{{ q }}" placeholder="Search filename…">
+  <select class="input" name="kind">
+    <option value="">All kinds</option>
+    <option value="image" {% if kind == 'image' %}selected{% endif %}>Images</option>
+    <option value="video" {% if kind == 'video' %}selected{% endif %}>Videos</option>
+  </select>
+  <select class="input" name="state">
+    <option value="">All states</option>
+    {% for s in ['detected','analyzed','duplicate','error'] %}
+      <option value="{{ s }}" {% if state == s %}selected{% endif %}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary" type="submit">Apply</button>
+</form>
+
+{% if items %}
+<div class="media-grid">
+  {% for m in items %}
+  <article class="media-card">
+    <div class="media-thumb">
+      {% if m.thumb_path %}
+        <img src="{{ url_for('media_thumb', media_id=m.id) }}" alt="{{ m.filename }}" loading="lazy">
+      {% elif m.kind == 'image' %}
+        <img src="{{ url_for('media_file', media_id=m.id) }}" alt="{{ m.filename }}" loading="lazy">
+      {% else %}
+        <video src="{{ url_for('media_file', media_id=m.id) }}" muted preload="metadata"></video>
+      {% endif %}
+      <span class="media-kind">{{ m.kind }}</span>
+    </div>
+    <div class="media-body">
+      <h3 class="media-name" title="{{ m.filename }}">{{ m.filename }}</h3>
+      <div class="media-meta">
+        <span class="pill pill-{{ 'ok' if m.state == 'analyzed' else ('warn' if m.state in ('detected','duplicate') else 'neutral') }}">{{ m.state }}</span>
+        <span class="muted small">{{ (m.size_bytes / 1024)|round(1) }} KB</span>
+      </div>
+      <div class="media-meta muted small">
+        {% if m.width and m.height %}{{ m.width }}×{{ m.height }}{% else %}—{% endif %}
+        · {{ m.quality_status }}
+      </div>
+      <div class="media-actions">
+        <a class="btn btn-ghost small" href="{{ url_for('media_file', media_id=m.id) }}" target="_blank" rel="noopener">Preview</a>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+<nav class="pagination">
+  {% if page > 1 %}
+    <a class="btn btn-ghost" href="{{ url_for('library', kind=kind, state=state, q=q, page=page-1) }}">← Prev</a>
+  {% endif %}
+  <span class="muted small">Page {{ page }} of {{ pages }} ({{ total }})</span>
+  {% if page < pages %}
+    <a class="btn btn-primary" href="{{ url_for('library', kind=kind, state=state, q=q, page=page+1) }}">Next →</a>
+  {% endif %}
+</nav>
+{% else %}
+<div class="empty-state">
+  <p class="empty-code">∅</p>
+  <h1>No media yet</h1>
+  <p class="muted">Drop JPG / JPEG / PNG / MP4 files into <span class="mono">{{ settings_view.media_dir }}</span>, then press <strong>Rescan folder</strong> on the dashboard.</p>
+</div>
+{% endif %}
+{% endblock %}

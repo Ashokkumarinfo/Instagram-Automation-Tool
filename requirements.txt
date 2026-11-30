@@ -1,0 +1,20 @@
+# Core web app
+Flask>=3.0,<4
+waitress>=3.0,<4
+python-dotenv>=1.0,<2
+
+# Media inspection
+Pillow>=10.4,<12
+# Video inspection shells out to ffprobe (installed separately, see README)
+
+# Folder monitoring + scheduling
+watchdog>=4.0,<7
+APScheduler>=3.10,<4
+tzdata>=2024.1
+
+# Integrations
+requests>=2.31,<3
+winotify>=1.1,<2 ; sys_platform == "win32"
+
+# Tests
+pytest>=8.0,<9

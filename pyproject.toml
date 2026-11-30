@@ -1,0 +1,17 @@
+[project]
+name = "ak-cinematic-creator"
+version = "0.1.0"
+description = "Local Instagram content workflow assistant for AK Cinematic Creator"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers"
+filterwarnings = [
+    "ignore::DeprecationWarning:apscheduler.*",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"

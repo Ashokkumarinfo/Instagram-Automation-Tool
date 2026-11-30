@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Caption Studio{% endblock %}
+{% block heading %}Caption Studio{% endblock %}
+
+{% block content %}
+{% if selected_media %}
+<section class="studio-layout">
+  <div class="studio-left">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>{{ selected_media.filename }}</h2>
+        <span class="pill pill-neutral">{{ selected_media.kind }}</span>
+      </div>
+      <div class="studio-preview">
+        {% if selected_media.kind == 'image' %}
+          <img src="{{ url_for('media_file', media_id=selected_media.id) }}" alt="{{ selected_media.filename }}">
+        {% else %}
+          <video src="{{ url_for('media_file', media_id=selected_media.id) }}" controls preload="metadata"></video>
+        {% endif %}
+      </div>
+      <div class="panel-body">
+        <p class="muted small">Quality: <strong>{{ selected_media.quality_status }}</strong>
+          {% if selected_media.width and selected_media.height %} · {{ selected_media.width }}×{{ selected_media.height }}{% endif %}</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Generate</h2></div>
+      <div class="panel-body">
+        <button class="btn btn-primary" id="genBtn" type="button" data-media="{{ selected_media.id }}" data-csrf="{{ csrf_token() }}">
+          {{ icon('spark', 16) }} Generate 3 captions
+        </button>
+        <button class="btn btn-ghost" id="regenBtn" type="button" data-media="{{ selected_media.id }}" data-csrf="{{ csrf_token() }}" style="display:none">
+          {{ icon('spark', 16) }} Regenerate
+        </button>
+        <p class="muted small" id="genStatus"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="studio-right">
+    <div class="panel" id="optionsPanel" {% if not options %}style="display:none"{% endif %}>
+      <div class="panel-head">
+        <h2>Caption options</h2>
+        <span class="pill pill-neutral" id="modelBadge">{{ options[0].model if options else '' }}</span>
+      </div>
+      <div class="panel-body">
+        <div class="option-list" id="optionList">
+          {% for o in options %}
+          <label class="option-card {% if loop.first %}is-selected{% endif %}">
+            <input type="radio" name="option" value="{{ o.index }}" {% if loop.first %}checked{% endif %}>
+            <div class="option-body">
+              <div class="option-head">
+                <span class="pill pill-neutral">Option {{ o.index + 1 }}</span>
+                <span class="muted small">{{ o.rationale }}</span>
+              </div>
+              <p class="option-tagline">{{ o.tagline }}</p>
+              <div class="option-captions">
+                <div><strong>தமிழ்</strong><p>{{ o.caption_tamil }}</p></div>
+                <div><strong>English</strong><p>{{ o.caption_english }}</p></div>
+                <div><strong>Tanglish</strong><p>{{ o.caption_tanglish }}</p></div>
+              </div>
+              <div class="option-meta muted small">
+                <span>{{ o.hashtags }}</span>
+                {% if o.cta %}<span> · CTA: {{ o.cta }}</span>{% endif %}
+                {% if o.location_tag %}<span> · 📍 {{ o.location_tag }}</span>{% endif %}
+              </div>
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="head-actions" style="margin-top:12px">
+          <button class="btn btn-primary" id="applyBtn" type="button" data-csrf="{{ csrf_token() }}" data-post="{{ post.id if post else '' }}">Use selected option</button>
+          <button class="btn btn-ghost" id="requestApprovalBtn" type="button" data-csrf="{{ csrf_token() }}" data-post="{{ post.id if post else '' }}">Request approval</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Edit caption</h2></div>
+      <div class="panel-body">
+        <form id="editForm">
+          <input type="hidden" name="post_id" value="{{ post.id if post else '' }}">
+          <div class="field">
+            <label>Tagline</label>
+            <input class="input" name="tagline" value="{{ post.tagline if post else '' }}">
+          </div>
+          <div class="field">
+            <label>Caption — Tamil</label>
+            <textarea class="input" name="caption_tamil" rows="3">{{ post.caption_tamil if post else '' }}</textarea>
+          </div>
+          <div class="field">
+            <label>Caption — English</label>
+            <textarea class="input" name="caption_english" rows="3">{{ post.caption_english if post else '' }}</textarea>
+          </div>
+          <div class="field">
+            <label>Caption — Tanglish</label>
+            <textarea class="input" name="caption_tanglish" rows="3">{{ post.caption_tanglish if post else '' }}</textarea>
+          </div>
+          <div class="field">
+            <label>Hashtags</label>
+            <textarea class="input" name="hashtags" rows="2">{{ post.hashtags if post else '' }}</textarea>
+          </div>
+          <div class="field">
+            <label>Call to action</label>
+            <input class="input" name="cta" value="{{ post.cta if post else '' }}">
+          </div>
+          <div class="field">
+            <label>Location tag</label>
+            <input class="input" name="location_tag" value="{{ post.location_tag if post else '' }}">
+          </div>
+          <div class="field">
+            <label>Rationale</label>
+            <textarea class="input" name="rationale" rows="2">{{ post.rationale if post else '' }}</textarea>
+          </div>
+          <button class="btn btn-primary" type="submit" data-csrf="{{ csrf_token() }}">Save edited caption</button>
+          <p class="muted small" id="editStatus"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% else %}
+<section class="page-head">
+  <div>
+    <h1>Caption Studio</h1>
+    <p class="muted">Pick a media item to generate and edit captions.</p>
+  </div>
+</section>
+<div class="media-grid">
+  {% for m in items %}
+  <article class="media-card">
+    <div class="media-thumb">
+      {% if m.thumb_path %}
+        <img src="{{ url_for('media_thumb', media_id=m.id) }}" alt="{{ m.filename }}" loading="lazy">
+      {% elif m.kind == 'image' %}
+        <img src="{{ url_for('media_file', media_id=m.id) }}" alt="{{ m.filename }}" loading="lazy">
+      {% else %}
+        <div class="thumb-placeholder">{{ icon('film', 28) }}</div>
+      {% endif %}
+      <span class="media-kind">{{ m.kind }}</span>
+    </div>
+    <div class="media-body">
+      <h3 class="media-name" title="{{ m.filename }}">{{ m.filename }}</h3>
+      <div class="media-meta muted small">
+        {% if m.width and m.height %}{{ m.width }}×{{ m.height }}{% else %}—{% endif %}
+      </div>
+      <div class="media-actions">
+        <a class="btn btn-ghost small" href="{{ url_for('studio', media_id=m.id) }}">Open in studio</a>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/studio.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Research{% endblock %}
+{% block heading %}Research{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Creator &amp; hashtag research</h1>
+    <p class="muted">Evidence-labelled notes only. Nothing here is claimed to be trending without verification.</p>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Curated hashtag pool (manual / evergreen)</h2></div>
+  <div class="panel-body">
+    {% for group, tags in curated.items() %}
+    <div style="margin-bottom:12px">
+      <strong class="muted small">{{ group }}</strong>
+      <div style="margin-top:4px">{{ tags|join(' ') }}</div>
+    </div>
+    {% endfor %}
+    <p class="muted small">These are relevant, publicly known tags — not verified trending. Verify before relying on them.</p>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Fetch a public page (user-provided URL)</h2></div>
+  <div class="panel-body">
+    <div class="filter-bar">
+      <input class="input" id="fetchUrl" type="url" placeholder="https://example.com/public-post" style="flex:1;min-width:260px">
+      <button class="btn btn-primary" id="fetchBtn" type="button" data-csrf="{{ csrf_token() }}">Fetch &amp; extract hashtags</button>
+    </div>
+    <p class="muted small" id="fetchStatus"></p>
+    <p class="muted small">Rate-limited (1 request / 5s). Respects robots.txt. Only public pages you are authorised to read. Extracted hashtags are stored as <em>example</em> evidence, not verified.</p>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Add a research note</h2></div>
+  <div class="panel-body">
+    <form id="noteForm">
+      <div class="field"><label>Title</label><input class="input" name="title" required></div>
+      <div class="field"><label>Source URL (optional)</label><input class="input" name="source_url" type="url"></div>
+      <div class="field"><label>Source type</label>
+        <select class="input" name="source_type">
+          <option value="manual">manual</option>
+          <option value="public_page">public_page</option>
+          <option value="public_api">public_api</option>
+        </select>
+      </div>
+      <div class="field"><label>Evidence</label>
+        <select class="input" name="evidence">
+          <option value="manual">manual</option>
+          <option value="example">example</option>
+          <option value="estimate">estimate</option>
+          <option value="verified">verified</option>
+        </select>
+      </div>
+      <div class="field"><label>Tags (comma separated)</label><input class="input" name="tags"></div>
+      <div class="field"><label>Notes</label><textarea class="input" name="notes" rows="4"></textarea></div>
+      <button class="btn btn-primary" type="submit" data-csrf="{{ csrf_token() }}">Save note</button>
+      <p class="muted small" id="noteStatus"></p>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Research notes ({{ notes|length }})</h2></div>
+  <div class="panel-body">
+    {% if notes %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Title</th><th>Source</th><th>Evidence</th><th>Tags</th><th>Notes</th><th></th></tr></thead>
+        <tbody>
+        {% for n in notes %}
+        <tr>
+          <td>{{ n.title }}</td>
+          <td class="muted small">{% if n.source_url %}<a href="{{ n.source_url }}" target="_blank" rel="noopener">link</a>{% else %}—{% endif %}</td>
+          <td><span class="pill pill-{{ 'ok' if n.evidence == 'verified' else ('warn' if n.evidence in ('example','estimate') else 'neutral') }}">{{ n.evidence }}</span></td>
+          <td class="muted small">{{ n.tags }}</td>
+          <td class="muted small" style="max-width:320px">{{ n.notes }}</td>
+          <td><button class="btn btn-ghost small del-note" data-id="{{ n.id }}" data-csrf="{{ csrf_token() }}">Delete</button></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">No notes yet.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/research.js') }}" defer></script>
+{% endblock %}

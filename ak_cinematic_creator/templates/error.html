@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block heading %}Error {{ code }}{% endblock %}
+{% block content %}
+<section class="empty-state">
+  <p class="empty-code">{{ code }}</p>
+  <h1>{{ message }}</h1>
+  <p class="muted">If this keeps happening, check <span class="mono">logs/ak_creator.log</span>.</p>
+  <a class="btn btn-primary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+</section>
+{% endblock %}

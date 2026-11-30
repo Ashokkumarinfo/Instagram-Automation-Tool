@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Pending Approval{% endblock %}
+{% block heading %}Pending Approval{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Pending Approval</h1>
+    <p class="muted">{{ posts|length }} post(s) awaiting your decision. Nothing publishes without approval.</p>
+  </div>
+</section>
+
+{% if posts %}
+<div class="pending-list">
+  {% for p in posts %}
+  <article class="panel pending-card" data-post="{{ p.id }}">
+    <div class="pending-head">
+      <div class="pending-thumb">
+        {% if p.thumb_path %}
+          <img src="{{ url_for('media_thumb', media_id=p.media_id) }}" alt="{{ p.filename }}">
+        {% elif p.kind == 'image' %}
+          <img src="{{ url_for('media_file', media_id=p.media_id) }}" alt="{{ p.filename }}">
+        {% else %}
+          <video src="{{ url_for('media_file', media_id=p.media_id) }}" muted preload="metadata"></video>
+        {% endif %}
+      </div>
+      <div class="pending-info">
+        <h2>{{ p.filename }}</h2>
+        <div class="media-meta">
+          <span class="pill pill-{{ 'ok' if p.quality_status == 'ok' else ('warn' if p.quality_status == 'warn' else ('fail' if p.quality_status == 'fail' else 'neutral')) }}">{{ p.quality_status }}</span>
+          <span class="muted small">{{ p.kind }}{% if p.width and p.height %} · {{ p.width }}×{{ p.height }}{% endif %} · score {{ p.quality_score or '—' }}</span>
+        </div>
+        <div class="media-meta muted small">Status: <strong>{{ p.status }}</strong> · revision {{ p.revision }}</div>
+      </div>
+    </div>
+
+    <div class="pending-body">
+      {% if p.tagline %}<p class="option-tagline">“{{ p.tagline }}”</p>{% endif %}
+
+      <div class="caption-block">
+        <div><strong>தமிழ்</strong><p>{{ p.caption_tamil }}</p></div>
+        <div><strong>English</strong><p>{{ p.caption_english }}</p></div>
+        <div><strong>Tanglish</strong><p>{{ p.caption_tanglish }}</p></div>
+      </div>
+
+      {% if p.hashtags %}<p class="muted small" style="margin-top:8px">{{ p.hashtags }}</p>{% endif %}
+      {% if p.cta %}<p class="muted small">CTA: {{ p.cta }}</p>{% endif %}
+      {% if p.location_tag %}<p class="muted small">📍 {{ p.location_tag }}</p>{% endif %}
+      {% if p.rationale %}<p class="muted small" style="margin-top:6px"><em>{{ p.rationale }}</em></p>{% endif %}
+
+      <details class="raw-details">
+        <summary>Instagram caption preview · {{ p.publish_caption|length }} / {{ caption_limit }} characters</summary>
+        <p style="white-space:pre-wrap">{{ p.publish_caption }}</p>
+      </details>
+      {% if p.publish_caption|length > caption_limit %}
+      <p>Caption too long to publish. Shorten it in the Studio.</p>
+      {% endif %}
+      <div class="pending-actions">
+        <button class="btn btn-primary approve-btn" data-id="{{ p.id }}" data-csrf="{{ csrf_token() }}">✓ Approve</button>
+        <button class="btn btn-danger reject-btn" data-id="{{ p.id }}" data-csrf="{{ csrf_token() }}">✗ Reject</button>
+        <button class="btn btn-ghost skip-btn" data-id="{{ p.id }}" data-csrf="{{ csrf_token() }}">Skip</button>
+        <a class="btn btn-ghost" href="{{ url_for('studio', media_id=p.media_id) }}">Edit / Regenerate</a>
+        <a class="btn btn-ghost" href="{{ url_for('media_file', media_id=p.media_id) }}" target="_blank" rel="noopener">Preview original</a>
+      </div>
+
+      <details class="raw-details" style="margin-top:10px">
+        <summary class="muted small">Schedule / reschedule</summary>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <input class="input" type="datetime-local" id="sched-{{ p.id }}">
+          <button class="btn btn-ghost small resched-btn" data-id="{{ p.id }}" data-csrf="{{ csrf_token() }}">Set time</button>
+        </div>
+      </details>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <p class="empty-code">✓</p>
+  <h1>Nothing pending</h1>
+  <p class="muted">All caught up. Generate captions in the Studio, then request approval.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pending.js') }}" defer></script>
+{% endblock %}
